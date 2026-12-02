@@ -2,11 +2,12 @@ use color_eyre::{
     Result,
     eyre::{Error, eyre},
 };
+use counter::Counter;
 use std::{cmp::Ordering, path::Path};
 
 type Position = u32;
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 enum Color {
     Red,
@@ -63,5 +64,37 @@ pub fn part1(input: &Path) -> Result<()> {
 }
 
 pub fn part2(input: &Path) -> Result<()> {
-    unimplemented!("input file: {:?}", input)
+    let input = std::fs::read(input)?;
+    let counts = input
+        .trim_ascii_end()
+        .iter()
+        .copied()
+        .map(Color::try_from)
+        .collect::<Result<Counter<_>>>()?;
+
+    let mut position = 0;
+    let mut current_color = Color::Red;
+
+    // there's no choice on a per-color basis: we're always taking the color which
+    // takes us the farthest, which is the current, or the next previous
+    for target_color in [
+        Color::Red,
+        Color::Violet,
+        Color::Blue,
+        Color::Green,
+        Color::Yellow,
+        Color::Orange,
+    ] {
+        let mut advances = counts[&target_color] as Position;
+        if advances > 0 && !(position == 0 && current_color == Color::Red) {
+            // we have to advance to this next color
+            position += current_color.next_instance_in(target_color);
+            current_color = target_color;
+            advances -= 1;
+        }
+        position += 6 * advances;
+    }
+
+    println!("distance traversed (pt 2): {position}");
+    Ok(())
 }

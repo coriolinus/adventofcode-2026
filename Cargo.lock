@@ -450,6 +450,7 @@ dependencies = [
  "aoclib",
  "clap",
  "color-eyre",
+ "counter",
 ]
 
 [[package]]
