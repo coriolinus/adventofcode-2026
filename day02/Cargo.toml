@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 aoclib = { git = "https://github.com/coriolinus/aoclib.git" }
+color = { version = "0.1.0", path = "../color" }
 clap = { version = "4.4.11", features = ["derive"] }
 color-eyre = "0.5.10"
 counter = "0.7.1"
