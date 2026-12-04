@@ -72,7 +72,12 @@ pub fn part1(input: &Path) -> Result<()> {
 }
 
 pub fn part2(input: &Path) -> Result<()> {
-    unimplemented!("input file: {:?}", input)
+    let mut instructions = std::fs::read(input)?;
+    instructions.retain(|byte| !byte.is_ascii_whitespace());
+    let barcode = Barcode::try_from(instructions.as_slice())?;
+    let min_instructions = barcode.min_instructions();
+    println!("min instructions (part2): {min_instructions}");
+    Ok(())
 }
 
 #[cfg(test)]
