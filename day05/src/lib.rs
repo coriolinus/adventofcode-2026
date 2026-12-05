@@ -63,6 +63,18 @@ fn digits_to_value(digits: &[u8]) -> u32 {
 }
 
 impl Microwave {
+    fn from_buttons(buttons: Vec<Button>) -> Self {
+        Self {
+            display: vec![0],
+            buttons,
+        }
+    }
+
+    fn clear(&mut self) {
+        self.display.clear();
+        self.display.push(0);
+    }
+
     fn display(&self) -> u32 {
         digits_to_value(&self.display)
     }
@@ -117,16 +129,13 @@ pub fn part1(input: &Path) -> Result<()> {
         .split_whitespace()
         .map(Button::from_str)
         .collect::<Result<_, _>>()?;
-    let mut microwave = Microwave {
-        display: Default::default(),
-        buttons,
-    };
+    let mut microwave = Microwave::from_buttons(buttons);
 
     let mut reachable_values = HashSet::new();
     for first in 0..=microwave.buttons.len() {
         for second in 0..=microwave.buttons.len() {
             for third in 0..=microwave.buttons.len() {
-                microwave.display.clear();
+                microwave.clear();
                 microwave.push_button(first);
                 microwave.push_button(second);
                 microwave.push_button(third);
@@ -150,10 +159,7 @@ mod tests {
 
     #[test]
     fn test_octal_example() {
-        let mut microwave = Microwave {
-            display: Default::default(),
-            buttons: vec![Button::Octal],
-        };
+        let mut microwave = Microwave::from_buttons(vec![Button::Octal]);
         microwave.set_display(123);
         microwave.push_button(0);
         assert_eq!(microwave.display(), 173);
