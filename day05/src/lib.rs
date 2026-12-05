@@ -1,18 +1,17 @@
-use aoclib::parse;
 use color_eyre::{
     Result,
     eyre::{Context as _, Error, OptionExt as _},
 };
-use std::{path::Path, str::FromStr};
+use std::{collections::HashSet, path::Path, str::FromStr};
 
-type Value = u8;
+type Digit = u8;
 
 #[derive(Debug, Clone, Copy)]
 enum Button {
-    Append(Value),
-    Multiply(Value),
-    Divide(Value),
-    Substitute(Value, Value),
+    Append(Digit),
+    Multiply(Digit),
+    Divide(Digit),
+    Substitute(Digit, Digit),
     Octal,
     Backspace,
 }
@@ -50,24 +49,115 @@ impl FromStr for Button {
 
 #[derive(Default, Debug)]
 struct Microwave {
-    display: Vec<Value>,
+    display: Vec<Digit>,
     buttons: Vec<Button>,
 }
 
+fn digits_to_value(digits: &[u8]) -> u32 {
+    let mut total = 0;
+    for digit in digits.iter().copied() {
+        total *= 10;
+        total += digit as u32;
+    }
+    total
+}
+
+impl Microwave {
+    fn display(&self) -> u32 {
+        digits_to_value(&self.display)
+    }
+
+    fn set_display(&mut self, mut value: u32) {
+        self.display.clear();
+        while value > 0 {
+            self.display.push((value % 10) as u8);
+            value /= 10;
+        }
+        self.display.reverse();
+    }
+
+    fn push_button(&mut self, idx: usize) {
+        // out of range -> no effect
+        // this API makes it easier to iterate over 0, 1, 2 button presses
+        let Some(button) = self.buttons.get(idx) else {
+            return;
+        };
+        match *button {
+            Button::Append(d) => self.display.push(d),
+            Button::Backspace => {
+                self.display.pop();
+            }
+            Button::Substitute(from, to) => self.display.iter_mut().for_each(|digit| {
+                if *digit == from {
+                    *digit = to
+                }
+            }),
+            Button::Multiply(m) => {
+                self.set_display(self.display() * m as u32);
+            }
+            Button::Divide(d) => self.set_display(self.display() / d as u32),
+            Button::Octal => {
+                let mut value = self.display();
+                let mut digits = Vec::new();
+                while value > 0 {
+                    digits.push((value % 8) as u8);
+                    value /= 8;
+                }
+                digits.reverse();
+                self.set_display(digits_to_value(&digits));
+            }
+        }
+    }
+}
+
+// too low: 8582
 pub fn part1(input: &Path) -> Result<()> {
     let buttons = std::fs::read_to_string(input)
         .context("reading input file")?
         .split_whitespace()
-        .map(|token| Button::from_str(token))
+        .map(Button::from_str)
         .collect::<Result<_, _>>()?;
     let mut microwave = Microwave {
         display: Default::default(),
         buttons,
     };
-    dbg!(&microwave);
-    unimplemented!("input file: {:?}", input)
+
+    let mut reachable_values = HashSet::new();
+    for first in 0..=microwave.buttons.len() {
+        for second in 0..=microwave.buttons.len() {
+            for third in 0..=microwave.buttons.len() {
+                microwave.display.clear();
+                microwave.push_button(first);
+                microwave.push_button(second);
+                microwave.push_button(third);
+                reachable_values.insert(microwave.display());
+            }
+        }
+    }
+
+    let sum_reachable_values = reachable_values.iter().copied().sum::<u32>();
+    println!("sum of reachable values: {sum_reachable_values}");
+    Ok(())
 }
 
 pub fn part2(input: &Path) -> Result<()> {
     unimplemented!("input file: {:?}", input)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_octal_example() {
+        let mut microwave = Microwave {
+            display: Default::default(),
+            buttons: vec![Button::Octal],
+        };
+        microwave.set_display(123);
+        microwave.push_button(0);
+        assert_eq!(microwave.display(), 173);
+        microwave.push_button(0);
+        assert_eq!(microwave.display(), 255);
+    }
 }
