@@ -2,7 +2,11 @@ use color_eyre::{
     Result,
     eyre::{Context as _, Error, OptionExt as _},
 };
-use std::{collections::HashSet, path::Path, str::FromStr};
+use std::{
+    collections::{HashSet, VecDeque},
+    path::Path,
+    str::FromStr,
+};
 
 type Digit = u8;
 
@@ -86,6 +90,9 @@ impl Microwave {
             value /= 10;
         }
         self.display.reverse();
+        if self.display.is_empty() {
+            self.display.push(0);
+        }
     }
 
     fn push_button(&mut self, idx: usize) {
@@ -145,12 +152,39 @@ pub fn part1(input: &Path) -> Result<()> {
     }
 
     let sum_reachable_values = reachable_values.iter().copied().sum::<u32>();
-    println!("sum of reachable values: {sum_reachable_values}");
+    println!("sum of reachable values in up to 3 presses: {sum_reachable_values}");
     Ok(())
 }
 
 pub fn part2(input: &Path) -> Result<()> {
-    unimplemented!("input file: {:?}", input)
+    let buttons = std::fs::read_to_string(input)
+        .context("reading input file")?
+        .split_whitespace()
+        .map(Button::from_str)
+        .collect::<Result<_, _>>()?;
+    let mut microwave = Microwave::from_buttons(buttons);
+
+    let mut reachable_values = HashSet::new();
+    // (value, operation_idx)
+    let mut operations_queue = VecDeque::new();
+
+    reachable_values.insert(0);
+    operations_queue.extend((0..microwave.buttons.len()).map(|idx| (0, idx)));
+    while let Some((mut value, operation_idx)) = operations_queue.pop_front() {
+        microwave.set_display(value);
+        microwave.push_button(operation_idx);
+        value = microwave.display();
+        if value <= 9999 {
+            let new = reachable_values.insert(value);
+            if new {
+                operations_queue.extend((0..microwave.buttons.len()).map(|idx| (value, idx)));
+            }
+        }
+    }
+
+    let sum_reachable_values = reachable_values.iter().copied().sum::<u32>();
+    println!("sum of reachable values in unlimited presses: {sum_reachable_values}");
+    Ok(())
 }
 
 #[cfg(test)]
