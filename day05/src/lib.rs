@@ -165,19 +165,20 @@ pub fn part2(input: &Path) -> Result<()> {
     let mut microwave = Microwave::from_buttons(buttons);
 
     let mut reachable_values = HashSet::new();
-    // (value, operation_idx)
-    let mut operations_queue = VecDeque::new();
+    let mut value_queue = VecDeque::new();
 
     reachable_values.insert(0);
-    operations_queue.extend((0..microwave.buttons.len()).map(|idx| (0, idx)));
-    while let Some((mut value, operation_idx)) = operations_queue.pop_front() {
-        microwave.set_display(value);
-        microwave.push_button(operation_idx);
-        value = microwave.display();
-        if value <= 9999 {
-            let new = reachable_values.insert(value);
-            if new {
-                operations_queue.extend((0..microwave.buttons.len()).map(|idx| (value, idx)));
+    value_queue.push_back(0);
+    while let Some(value) = value_queue.pop_front() {
+        for button_idx in 0..microwave.buttons.len() {
+            microwave.set_display(value);
+            microwave.push_button(button_idx);
+            let successor = microwave.display();
+            if successor <= 9999 {
+                let new = reachable_values.insert(successor);
+                if new {
+                    value_queue.push_back(successor);
+                }
             }
         }
     }
