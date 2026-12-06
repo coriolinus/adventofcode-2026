@@ -1,3 +1,9 @@
 [workspace]
 resolver = "3"
 members = ["color", "day01", "day02", "day03", "day04", "day05"]
+
+[workspace.dependencies]
+aoclib = { git = "https://github.com/coriolinus/aoclib.git" }
+clap = { version = "4.6.10", features = ["derive"] }
+color-eyre = "0.6.5"
+counter = "0.7.1"
