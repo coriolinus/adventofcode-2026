@@ -1,0 +1,10 @@
+[package]
+name = "day06"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+aoclib.workspace = true
+clap.workspace = true
+color-eyre.workspace = true
+iddqd = "0.5.1"
