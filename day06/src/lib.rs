@@ -21,7 +21,7 @@ pub fn part1(input: &Path) -> Result<()> {
 
     // set an arbitrary edge as the zero
     let mut layout = Layout::new(first_edge);
-    let success = layout.try_layout(&mut edges);
+    let success = layout.try_layout(&mut edges, first_edge.0);
     if !success {
         bail!("failed to find an appropriate layout");
     }

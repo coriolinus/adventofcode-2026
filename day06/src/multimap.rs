@@ -71,6 +71,11 @@ impl Multimap {
         self.storage.len() - self.empty_indices.len()
     }
 
+    /// Whether or not map is empty
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     /// Produce all edges connecting to the given id.
     ///
     /// All produced edges will be formatted with this id as the "from" field.

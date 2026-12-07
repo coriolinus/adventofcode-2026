@@ -1,23 +1,22 @@
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 
 use aoclib::geometry::Direction;
+use permutohedron::Heap;
 
 use crate::{Edge, Id, Multimap, Node};
 
 #[derive(Default, Debug)]
 pub struct Layout {
     state: HashMap<Id, Node>,
-    awaiting_placement: VecDeque<Id>,
 }
 
 impl Layout {
     /// Create a new layout. Arbitrarily set `edge.from` as the origin.
-    pub fn new(Edge(from, to): Edge) -> Self {
+    pub fn new(Edge(from, _): Edge) -> Self {
         let root_node = Node::new(from, Default::default());
 
         let mut out = Self::default();
         out.state.insert(root_node.id, root_node);
-        out.awaiting_placement.push_back(to);
         out
     }
 
@@ -81,33 +80,58 @@ impl Layout {
         }
     }
 
-    /// Attempt to lay out the grid.
+    /// Recursively attempt to lay out the grid.
     ///
-    /// Repeatedly cycle through `self.awaiting_placement`, attempting to place
-    /// each node anywhere it might fit. Recurse and backtrack as appropriate to
-    /// ensure we explore all possible configurations.
-    pub fn try_layout(&mut self, edges: &mut Multimap) -> bool {
-        todo!()
+    /// We know that we're working off of `last_placed`, and that that node
+    /// has a definite position in our layout. So we just need to find a configuration
+    /// of connections where everything lines up.
+    pub fn try_layout(&mut self, edges_map: &mut Multimap, last_placed: Id) -> bool {
+        let mut edges = edges_map.edges_for(last_placed);
+        debug_assert!(
+            edges.len() <= 4,
+            "grid can't have more than 4 edges for a node"
+        );
+        edges.retain(|Edge(_, to)| !self.state.contains_key(to));
+
+        let mut directions = Direction::iter().collect::<Vec<_>>();
+        directions.retain(|direction| self.state[&last_placed][*direction].is_none());
+
+        debug_assert!(
+            edges.len() <= directions.len(),
+            "edges to assign must each have an assignable direction"
+        );
+
+        // The general strategy: we've filtered to unplaced edges, and free directions. We know that there are
+        // at least as many directions as edges. So try placing edges according to each permutation of directions,
+        // and see how that goes.
+        let mut direction_permutations = Heap::new(&mut directions);
+        while let Some(direction_permutation) = direction_permutations.next_permutation() {
+            let mut all_placement_succeeded = true;
+            let mut all_recursion_succeded = true;
+
+            for (edge, direction) in edges.iter().zip(direction_permutation.iter()) {
+                all_placement_succeeded &= self.try_connect(*edge, *direction);
+                if !all_placement_succeeded {
+                    break;
+                }
+            }
+            if all_placement_succeeded {
+                for edge in edges.iter() {
+                    all_recursion_succeded &= self.try_layout(edges_map, edge.1);
+                    if !all_recursion_succeded {
+                        break;
+                    }
+                }
+            }
+            if all_placement_succeeded && all_recursion_succeded {
+                return true;
+            } else {
+                for (edge, direction) in edges.iter().zip(direction_permutation) {
+                    self.disconnect(*edge, *direction);
+                }
+            }
+        }
+
+        false
     }
 }
-
-// /// Recursively attempt to lay out the grid.
-// ///
-// /// TODO: edges is a BiHashMap, and we walk the layout outwards from the origin
-// fn try_layout(edges: &mut Vec<Edge>, layout: &mut Layout) -> bool {
-//     let Some(edge) = edges.pop() else {
-//         // if we've run out of edges to connect, we're done
-//         return true;
-//     };
-
-//     for direction in Direction::iter() {
-//         if layout.try_connect(edge, direction) {
-//             if try_layout(edges, layout) {
-//                 return true;
-//             }
-//             layout.disconnect(edge, direction);
-//         }
-//     }
-//     edges.push(edge);
-//     false
-// }
